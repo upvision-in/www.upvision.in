@@ -48,12 +48,11 @@ var SCHEDULE_DATA = {
         { id: 'ankit', name: 'Ankit', shiftId: 'late-evening', weeklyOffId: 'sat-sun', team: 'SwDevOps' },
         { id: 'vedant', name: 'Vedant', shiftId: 'late-evening', weeklyOffId: 'sat-sun', team: 'CloudOps' },
         { id: 'viral', name: 'Viral', shiftId: 'morning', weeklyOffId: 'fri-sat', team: 'CloudOps' },
-        { id: 'parag', name: 'Parag', shiftId: 'afternoon', weeklyOffId: 'fri-sat', team: 'CloudOps, NOC' },
         { id: 'h-jayesh', name: 'H Jayesh', shiftId: 'night', weeklyOffId: 'sun-mon', team: 'NOC' },
         { id: 'vivek', name: 'Vivek', shiftId: 'night', weeklyOffId: 'tue-wed', team: 'NOC' },
-        { id: 'mayur', name: 'Mayur', shiftId: 'afternoon', weeklyOffId: 'sat-sun', team: 'NOC' },
-        { id: 'khush', name: 'Khush', shiftId: 'night', weeklyOffId: 'fri-sat', team: 'NOC' },
-        { id: 'hardik', name: 'Hardik', shiftId: 'morning', weeklyOffId: 'sun-mon', team: 'NOC' },
+        { id: 'mayur', name: 'Mayur', shiftId: 'morning', weeklyOffId: 'sun-mon', team: 'NOC' },
+        { id: 'khush', name: 'Khush', shiftId: 'afternoon', weeklyOffId: 'sat-sun', team: 'NOC' },
+        { id: 'hardik', name: 'Hardik', shiftId: 'night', weeklyOffId: 'fri-sat', team: 'NOC' },
         { id: 'het', name: 'Het', shiftId: 'afternoon', weeklyOffId: 'sat-sun', team: 'NOC' },
         { id: 'ayush', name: 'Ayush', shiftId: 'afternoon', weeklyOffId: 'sun-mon', team: 'NOC' },
         { id: 'dhruvi', name: 'Dhruvi', shiftId: 'afternoon', weeklyOffId: 'sat-sun', team: 'OCI' },
@@ -63,7 +62,7 @@ var SCHEDULE_DATA = {
     /* ---------------------------------------------------------------------
        Display order for teams, wherever members are listed. Anything not named
        here sorts last, then alphabetically by its own team name. A member on
-       several teams ranks by their highest-priority one — Parag on
+       several teams ranks by their highest-priority one — e.g. a member on
        "CloudOps, NOC" sorts with CloudOps.
        --------------------------------------------------------------------- */
     teamOrder: ['SwDevOps', 'CloudOps', 'NOC'],
