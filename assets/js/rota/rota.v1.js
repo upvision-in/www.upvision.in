@@ -1,4 +1,5 @@
-document.addEventListener('DOMContentLoaded', function() {
+// Starts once the holidays are known: Harmony's, or the built-in list (see holidays.js).
+whenHolidaysReady(function () {
   initCalender();
   initTimezoneSelectList();
   initMemberCheckboxes();
