@@ -21,6 +21,11 @@ desription: List of public holidays we observe.
                 </button>
             </li>
         </ul>
+        <!-- Shown while the holidays load from Harmony (up to 30 s, then the built-in list); removed by processHolidays. -->
+        <div class="text-center py-5" id="holidaysLoading" role="status">
+            <div class="spinner-border text-warning" aria-hidden="true"></div>
+            <p class="mt-3 mb-0 text-muted">Loading holidays…</p>
+        </div>
         <div class="tab-content" id="pills-tabContent">
             <div class="tab-pane fade show active" id="pill-tabContent-currentYear" role="tabpanel" aria-labelledby="pill-tab-currentYear" tabindex="0">
                 <table class="table" id="publicHolidaysForCurrentYear"></table>
@@ -65,6 +70,7 @@ desription: List of public holidays we observe.
     var fullcalendarNextYear = null;
 
     function processHolidays() {
+        document.getElementById('holidaysLoading').remove();
         const currentYear = new Date().getFullYear();
         var holidaysCurrentYear = getPublicHolidays(currentYear);
         if (holidaysCurrentYear.length > 0) {
@@ -93,9 +99,8 @@ desription: List of public holidays we observe.
         }
 
         // register events...
-        document.addEventListener('DOMContentLoaded', function () {
-            renderCalendars();
-        });
+        // processHolidays runs once the page is ready (whenHolidaysReady), so draw the calendars now.
+        renderCalendars();
 
         document.getElementById('pill-currentYear').addEventListener('shown.bs.tab', function () {
             renderCalendars();
@@ -115,5 +120,6 @@ desription: List of public holidays we observe.
         }
     }
 
-    processHolidays();
+    // Holidays come from Harmony, with the built-in list as fallback (see assets/js/rota/holidays.js).
+    whenHolidaysReady(processHolidays);
 </script>

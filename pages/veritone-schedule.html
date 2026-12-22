@@ -13,6 +13,11 @@ description: UpVision Team Schedule.
     <section>
         <div class="container">
             <h3 class="text-center">UpVision Team Schedule</h3>
+            <!-- Shown while the holidays load from Harmony (up to 30 s, then the built-in list); removed when the board starts. -->
+            <div class="text-center py-4" id="holidaysLoading" role="status">
+                <div class="spinner-border text-warning" aria-hidden="true"></div>
+                <p class="mt-3 mb-0 text-muted">Loading holidays…</p>
+            </div>
         </div>
     </section>
 
@@ -1953,7 +1958,9 @@ description: UpVision Team Schedule.
     var WEEK_WINDOW_AFTER = 3;
     var UNSCHEDULED_LANE = '__unscheduled__';
 
-    $(function () {
+    // Start once the holidays are known: Harmony's, or the built-in list (see assets/js/rota/holidays.js).
+    whenHolidaysReady(function () {
+        document.getElementById('holidaysLoading').remove();
         // Hand-edited relational data fails silently — a mistyped memberId just
         // drops someone into "Not scheduled". Surface it in the console instead.
         validateScheduleData();

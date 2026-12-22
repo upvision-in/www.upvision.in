@@ -1,4 +1,101 @@
+// =====================================================================================================
+// Public holidays: where they come from
+// -----------------------------------------------------------------------------------------------------
+// WHAT: Since Harmony went live, the holidays shown on this website are read from Harmony, UpVision's
+//       HR app, which is where administrators maintain them:
+//         GET https://api.harmony.upvision.in/api/public-holidays?pageSize=1000   (no sign-in needed)
+//       Harmony allows only this website (www.upvision.in and upvision.in) to read that list from a browser.
+//
+// WHY:  One place to maintain holidays. Before, every year's list had to be typed in here as well as in
+//       Harmony, and the two could drift apart.
+//
+// HOW:  1. This file starts loading Harmony's list as soon as it is included (loadHolidaysFromHarmony).
+//       2. Pages that show holidays start through whenHolidaysReady(fn): fn runs once the page is ready
+//          AND Harmony has answered (or failed, or taken longer than HARMONY_TIMEOUT_MS).
+//       3. getHolidays() then returns Harmony's holidays, year by year. For any year Harmony has nothing
+//          for, the built-in list below is used as before.
+//
+// IF HARMONY IS DOWN (or slow, or unreachable): the pages wait at most HARMONY_TIMEOUT_MS, then show
+//       the built-in list below, exactly as before Harmony. A warning goes to the browser console only.
+//       Visitors see no error.
+//
+// THE BUILT-IN LIST (getBuiltInHolidays, below) is the previous mechanism, kept on purpose as the
+//       fallback. It no longer needs yearly updates: add new years in Harmony. To stop using Harmony,
+//       set USE_HARMONY_HOLIDAYS to false.
+// =====================================================================================================
+
+var USE_HARMONY_HOLIDAYS = true;
+var HARMONY_HOLIDAYS_URL = 'https://api.harmony.upvision.in/api/public-holidays?pageSize=1000';
+var HARMONY_TIMEOUT_MS = 30000; // how long pages wait for Harmony before using the built-in list
+
+// Harmony's holidays once loaded (same shape as the built-in list), or null when not loaded or not used.
+var harmonyHolidays = null;
+
+// The holidays every page uses: Harmony's for the years it has, the built-in list for the other years.
 function getHolidays() {
+  var builtIn = getBuiltInHolidays();
+  if (!harmonyHolidays || harmonyHolidays.length === 0) {
+    return builtIn;
+  }
+  var harmonyYears = {};
+  harmonyHolidays.forEach(function (h) { harmonyYears[h.date.slice(0, 4)] = true; });
+  return builtIn
+    .filter(function (h) { return !harmonyYears[h.date.slice(0, 4)]; })
+    .concat(harmonyHolidays)
+    .sort(function (a, b) { return a.date.localeCompare(b.date); });
+}
+
+// Reads Harmony's list into harmonyHolidays. Always resolves (never rejects): on any problem the
+// built-in list stays in use.
+function loadHolidaysFromHarmony() {
+  if (!USE_HARMONY_HOLIDAYS || typeof fetch !== 'function') {
+    return Promise.resolve();
+  }
+  var controller = typeof AbortController === 'function' ? new AbortController() : null;
+  var timer = setTimeout(function () { if (controller) controller.abort(); }, HARMONY_TIMEOUT_MS);
+  var timeout = new Promise(function (resolve) { setTimeout(resolve, HARMONY_TIMEOUT_MS + 100); });
+  var load = fetch(HARMONY_HOLIDAYS_URL, { signal: controller ? controller.signal : undefined, credentials: 'omit' })
+    .then(function (response) {
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      return response.json();
+    })
+    .then(function (page) {
+      var rows = (page && Array.isArray(page.data)) ? page.data : [];
+      harmonyHolidays = rows
+        .filter(function (h) { return h && typeof h.holidayOnDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(h.holidayOnDate) && h.name; })
+        .map(function (h) {
+          var holiday = { date: h.holidayOnDate, name: String(h.name) };
+          if (h.description) holiday.description = String(h.description);
+          // Only real https links: the list is shown as HTML.
+          if (typeof h.wiki === 'string' && /^https:\/\//i.test(h.wiki)) holiday.wiki = h.wiki;
+          return holiday;
+        });
+    })
+    .catch(function (error) {
+      harmonyHolidays = null;
+      console.warn('Holidays: Harmony could not be reached (' + (error && error.message ? error.message : error) + '); using the built-in list.');
+    })
+    .then(function () { clearTimeout(timer); });
+  return Promise.race([load, timeout]);
+}
+
+// Started once, as soon as this file is included.
+var holidaysLoaded = loadHolidaysFromHarmony();
+
+// Runs fn once the page is ready and the holidays are known (Harmony's, or the built-in list).
+function whenHolidaysReady(fn) {
+  var domReady = new Promise(function (resolve) {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () { resolve(); });
+    } else {
+      resolve();
+    }
+  });
+  return Promise.all([holidaysLoaded, domReady]).then(function () { fn(); });
+}
+
+// The built-in list: the mechanism used before Harmony, kept as the fallback (see the top of this file).
+function getBuiltInHolidays() {
   return [
     { date: '2024-01-14', name: 'Uttarayan',        description: 'Kite Flying Festival',       wiki: 'https://en.wikipedia.org/wiki/Uttarayana' },
     { date: '2024-01-26', name: 'Republic Day',                                                wiki: 'https://en.wikipedia.org/wiki/Republic_Day_(India)' },
@@ -104,6 +201,12 @@ function getPublicHolidaysForFinancialYear(year) {
 
 
 // Generate HTML - Start
+function escapeHolidayHtml(text) {
+  return String(text).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
 function generateHolidaysHtmlTable(holidays) {
   let tableRows = ''; // Initialize an empty string for the table rows
   holidays.forEach(holiday => {
@@ -135,17 +238,19 @@ function generateHolidayHtmlRow(holiday) {
   // Get the day of the week (e.g., "Sunday")
   const dayOfWeek = date.toLocaleString('default', { weekday: 'long' });
 
-  // Generate the holiday description (if any) and the Wiki link
-  const holidayDescription = holiday.description ? ` - ${holiday.description}` : '';
-  const holidayLink = `<a class="wiki-link" href="${holiday.wiki}" target="/" data-toggle="tooltip" data-original-title="${holiday.name}">
-    <i class="fa-brands fa-wikipedia-w" aria-hidden="true"></i>Read more<i class="fa-solid fa-up-right-from-square"></i></a>`;
+  // Generate the holiday description (if any) and the Wiki link (if any). Text is escaped: it can come
+  // from Harmony.
+  const name = escapeHolidayHtml(holiday.name);
+  const holidayDescription = holiday.description ? ` - ${escapeHolidayHtml(holiday.description)}` : '';
+  const holidayLink = holiday.wiki ? ` &nbsp;&nbsp;&nbsp;&nbsp; ( <a class="wiki-link" href="${escapeHolidayHtml(holiday.wiki)}" target="/" data-toggle="tooltip" data-original-title="${name}">
+    <i class="fa-brands fa-wikipedia-w" aria-hidden="true"></i>Read more<i class="fa-solid fa-up-right-from-square"></i></a> )` : '';
 
   return `
     <tr>
       <td>${date.toLocaleString('default', { month: 'long' })}</td>
       <td>${formattedDate}</td>
       <td>${dayOfWeek}</td>
-      <td>${holiday.name}${holidayDescription} &nbsp;&nbsp;&nbsp;&nbsp; ( ${holidayLink} )</td>
+      <td>${name}${holidayDescription}${holidayLink}</td>
     </tr>
   `;
 }
