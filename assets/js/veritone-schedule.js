@@ -54,7 +54,7 @@ var SCHEDULE_DATA = {
         { id: 'khush', name: 'Khush', shiftId: 'afternoon', weeklyOffId: 'sat-sun', team: 'NOC' },
         { id: 'hardik', name: 'Hardik', shiftId: 'night', weeklyOffId: 'fri-sat', team: 'NOC' },
         { id: 'het', name: 'Het', shiftId: 'afternoon', weeklyOffId: 'sat-sun', team: 'NOC' },
-        { id: 'ayush', name: 'Ayush', shiftId: 'morning', weeklyOffId: 'sun-mon', team: 'NOC' },
+        { id: 'ayush', name: 'Ayush', shiftId: 'morning', weeklyOffId: 'fri-sat', team: 'NOC' },
         { id: 'dhruvi', name: 'Dhruvi', shiftId: 'afternoon', weeklyOffId: 'sat-sun', team: 'OCI' },
         { id: 'yogin', name: 'Yogin', shiftId: 'afternoon', weeklyOffId: 'sat-sun', team: 'OCI' },
     ],
